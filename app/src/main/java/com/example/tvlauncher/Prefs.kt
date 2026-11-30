@@ -26,43 +26,27 @@ class Prefs(context: Context) {
         get() = sp.getBoolean(KEY_DATE, true)
         set(v) = sp.edit().putBoolean(KEY_DATE, v).apply()
 
-    var largeUi: Boolean
-        get() = sp.getBoolean(KEY_LARGE, false)
-        set(v) = sp.edit().putBoolean(KEY_LARGE, v).apply()
+    // 0 = Small, 1 = Medium, 2 = Large, 3 = XLarge
+    var iconSize: Int
+        get() = sp.getInt(KEY_ICON_SIZE, 1)
+        set(v) = sp.edit().putInt(KEY_ICON_SIZE, v).apply()
 
-    var needRefresh: Boolean
-        get() = sp.getBoolean(KEY_REFRESH, false)
-        set(v) = sp.edit().putBoolean(KEY_REFRESH, v).apply()
-
-    var lastAppPkg: String?
-        get() = sp.getString(KEY_LAST_PKG, null)
-        set(v) = sp.edit().putString(KEY_LAST_PKG, v).apply()
-
-    var lastAppActivity: String?
-        get() = sp.getString(KEY_LAST_ACT, null)
-        set(v) = sp.edit().putString(KEY_LAST_ACT, v).apply()
-
-    var sleepEndAt: Long
-        get() = sp.getLong(KEY_SLEEP_END, 0L)
-        set(v) = sp.edit().putLong(KEY_SLEEP_END, v).apply()
-
-    var ukrainianOrnament: Boolean
-        get() = sp.getBoolean(KEY_ORNAMENT, true)
-        set(v) = sp.edit().putBoolean(KEY_ORNAMENT, v).apply()
-
-    var ukrainianWatermark: Boolean
-        get() = sp.getBoolean(KEY_WATERMARK, true)
-        set(v) = sp.edit().putBoolean(KEY_WATERMARK, v).apply()
-
-    var accentIndex: Int
-        get() = sp.getInt(KEY_ACCENT, 0).coerceIn(0, ACCENT_COLORS.size - 1)
-        set(v) = sp.edit().putInt(KEY_ACCENT, v.coerceIn(0, ACCENT_COLORS.size - 1)).apply()
+    // 0 = Midnight, 1 = Ukraine, 2 = Cyberpunk, 3 = Forest
+    var themeIndex: Int
+        get() = sp.getInt(KEY_THEME, 1).coerceIn(0, 3) // По умолчанию украинская
+        set(v) = sp.edit().putInt(KEY_THEME, v.coerceIn(0, 3)).apply()
 
     var animations: Boolean
         get() = sp.getBoolean(KEY_ANIM, true)
         set(v) = sp.edit().putBoolean(KEY_ANIM, v).apply()
 
-    fun accentColor(): Int = ACCENT_COLORS[accentIndex]
+    var needRefresh: Boolean
+        get() = sp.getBoolean(KEY_REFRESH, false)
+        set(v) = sp.edit().putBoolean(KEY_REFRESH, v).apply()
+
+    var sleepEndAt: Long
+        get() = sp.getLong(KEY_SLEEP_END, 0L)
+        set(v) = sp.edit().putLong(KEY_SLEEP_END, v).apply()
 
     fun clearSleepTimer() = sp.edit().remove(KEY_SLEEP_END).apply()
     fun sleepRemainingMs(): Long = (sleepEndAt - System.currentTimeMillis()).coerceAtLeast(0L)
@@ -85,13 +69,11 @@ class Prefs(context: Context) {
         sp.edit().putStringSet(key, s).apply()
     }
 
-    fun recordLaunch(pkg: String, activity: String) {
+    fun recordLaunch(pkg: String) {
         val count = sp.getInt("usage_$pkg", 0) + 1
         sp.edit()
             .putInt("usage_$pkg", count)
             .putLong("last_$pkg", System.currentTimeMillis())
-            .putString(KEY_LAST_PKG, pkg)
-            .putString(KEY_LAST_ACT, activity)
             .apply()
     }
 
@@ -107,34 +89,11 @@ class Prefs(context: Context) {
         private const val KEY_DATE = "showDate"
         private const val KEY_HIDDEN = "hidden_apps"
         private const val KEY_PINNED = "pinned_apps"
-        private const val KEY_LARGE = "large_ui"
+        private const val KEY_ICON_SIZE = "icon_size"
+        private const val KEY_THEME = "theme_index"
+        private const val KEY_ANIM = "animations"
         private const val KEY_REFRESH = "need_refresh"
-        private const val KEY_LAST_PKG = "last_pkg"
-        private const val KEY_LAST_ACT = "last_act"
         private const val KEY_SLEEP_END = "sleep_end"
         private const val KEY_ORDER = "manual_order"
-        private const val KEY_ACCENT = "accent"
-        private const val KEY_ANIM = "animations"
-        private const val KEY_ORNAMENT = "ua_ornament"
-        private const val KEY_WATERMARK = "ua_watermark"
-
-        val ACCENT_COLORS = intArrayOf(
-            0xFFFFD700.toInt(),
-            0xFF0057B7.toInt(),
-            0xFF4FC3F7.toInt(),
-            0xFFFFB74D.toInt(),
-            0xFF81C784.toInt(),
-            0xFFF48FB1.toInt(),
-            0xFFBA68C8.toInt(),
-        )
-        val ACCENT_NAMES = intArrayOf(
-            R.string.accent_ua_gold,
-            R.string.accent_ua_blue,
-            R.string.accent_cyan,
-            R.string.accent_amber,
-            R.string.accent_mint,
-            R.string.accent_pink,
-            R.string.accent_purple,
-        )
     }
 }
