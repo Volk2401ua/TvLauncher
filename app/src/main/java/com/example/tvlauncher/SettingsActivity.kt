@@ -79,10 +79,15 @@ class SettingsActivity : Activity() {
     private fun ensureAdmin(action: () -> Unit) {
         if (isAdminActive()) { action(); return }
         pendingAction = action
-        startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-            putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, ComponentName(this, SleepAdminReceiver::class.java))
+        
+        // Тот самый исправленный момент: создаем ComponentName вне блока apply
+        val admin = ComponentName(this, SleepAdminReceiver::class.java)
+        
+        val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+            putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
             putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_explain))
-        })
+        }
+        startActivity(intent)
     }
 
     private fun refresh() {
