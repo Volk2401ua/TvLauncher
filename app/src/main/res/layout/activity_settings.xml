@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bg_gradient">
+    android:background="@color/bg_top">
 
     <LinearLayout
         android:layout_width="match_parent"
@@ -24,10 +24,8 @@
         <TextView android:id="@+id/clockRow" style="@style/SettingsRow" />
         <TextView android:id="@+id/dateRow" style="@style/SettingsRow" />
         <TextView android:id="@+id/sizeRow" style="@style/SettingsRow" />
-        <TextView android:id="@+id/accentRow" style="@style/SettingsRow" />
+        <TextView android:id="@+id/themeRow" style="@style/SettingsRow" />
         <TextView android:id="@+id/animRow" style="@style/SettingsRow" />
-        <TextView android:id="@+id/ornamentRow" style="@style/SettingsRow" />
-        <TextView android:id="@+id/watermarkRow" style="@style/SettingsRow" />
         <TextView android:id="@+id/sleepRow" style="@style/SettingsRow" />
         <TextView android:id="@+id/screenOffRow" style="@style/SettingsRow" />
         <TextView android:id="@+id/refreshRow" style="@style/SettingsRow" />
