@@ -20,10 +20,8 @@ class SettingsActivity : Activity() {
     private lateinit var clockRow: TextView
     private lateinit var dateRow: TextView
     private lateinit var sizeRow: TextView
-    private lateinit var accentRow: TextView
+    private lateinit var themeRow: TextView
     private lateinit var animRow: TextView
-    private lateinit var ornamentRow: TextView
-    private lateinit var watermarkRow: TextView
     private lateinit var sleepRow: TextView
     private lateinit var screenOffRow: TextView
     private lateinit var refreshRow: TextView
@@ -42,10 +40,8 @@ class SettingsActivity : Activity() {
         clockRow = findViewById(R.id.clockRow)
         dateRow = findViewById(R.id.dateRow)
         sizeRow = findViewById(R.id.sizeRow)
-        accentRow = findViewById(R.id.accentRow)
+        themeRow = findViewById(R.id.themeRow)
         animRow = findViewById(R.id.animRow)
-        ornamentRow = findViewById(R.id.ornamentRow)
-        watermarkRow = findViewById(R.id.watermarkRow)
         sleepRow = findViewById(R.id.sleepRow)
         screenOffRow = findViewById(R.id.screenOffRow)
         refreshRow = findViewById(R.id.refreshRow)
@@ -56,17 +52,12 @@ class SettingsActivity : Activity() {
         colsRow.setOnClickListener { pickColumns() }
         clockRow.setOnClickListener { prefs.use24h = !prefs.use24h; refresh() }
         dateRow.setOnClickListener { prefs.showDate = !prefs.showDate; refresh() }
-        sizeRow.setOnClickListener { prefs.largeUi = !prefs.largeUi; refresh() }
-        accentRow.setOnClickListener { pickAccent() }
+        sizeRow.setOnClickListener { pickSize() }
+        themeRow.setOnClickListener { pickTheme() }
         animRow.setOnClickListener { prefs.animations = !prefs.animations; refresh() }
-        ornamentRow.setOnClickListener { prefs.ukrainianOrnament = !prefs.ukrainianOrnament; refresh() }
-        watermarkRow.setOnClickListener { prefs.ukrainianWatermark = !prefs.ukrainianWatermark; refresh() }
         sleepRow.setOnClickListener { pickSleep() }
         screenOffRow.setOnClickListener { screenOffNow() }
-        refreshRow.setOnClickListener {
-            prefs.needRefresh = true
-            finish()
-        }
+        refreshRow.setOnClickListener { prefs.needRefresh = true; finish() }
         hiddenRow.setOnClickListener { showHiddenApps() }
         resetRow.setOnClickListener { confirmReset() }
 
@@ -77,10 +68,7 @@ class SettingsActivity : Activity() {
     override fun onResume() {
         super.onResume()
         val action = pendingAction ?: return
-        if (isAdminActive()) {
-            pendingAction = null
-            action()
-        }
+        if (isAdminActive()) { pendingAction = null; action() }
     }
 
     private fun isAdminActive(): Boolean {
@@ -91,12 +79,10 @@ class SettingsActivity : Activity() {
     private fun ensureAdmin(action: () -> Unit) {
         if (isAdminActive()) { action(); return }
         pendingAction = action
-        val admin = ComponentName(this, SleepAdminReceiver::class.java)
-        val intent = Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
-            putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin)
+        startActivity(Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN).apply {
+            putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, ComponentName(this, SleepAdminReceiver::class.java))
             putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION, getString(R.string.admin_explain))
-        }
-        startActivity(intent)
+        })
     }
 
     private fun refresh() {
@@ -106,34 +92,32 @@ class SettingsActivity : Activity() {
             Prefs.SortMode.RECENT -> getString(R.string.sort_recent)
         }
         sortRow.text = getString(R.string.setting_sort, sortName)
-
-        val cols = if (prefs.columns == 0) getString(R.string.cols_auto) else prefs.columns.toString()
-        colsRow.text = getString(R.string.setting_columns, cols)
-
-        clockRow.text = getString(R.string.setting_clock,
-            getString(if (prefs.use24h) R.string.on_24h else R.string.on_12h))
-        dateRow.text = getString(R.string.setting_date,
-            getString(if (prefs.showDate) R.string.on else R.string.off))
-        sizeRow.text = getString(R.string.setting_size,
-            getString(if (prefs.largeUi) R.string.size_large else R.string.size_normal))
-
-        accentRow.text = getString(R.string.setting_accent,
-            getString(Prefs.ACCENT_NAMES[prefs.accentIndex]))
-        animRow.text = getString(R.string.setting_anim,
-            getString(if (prefs.animations) R.string.on else R.string.off))
-
-        ornamentRow.text = getString(R.string.setting_ornament,
-            getString(if (prefs.ukrainianOrnament) R.string.on else R.string.off))
-        watermarkRow.text = getString(R.string.setting_watermark,
-            getString(if (prefs.ukrainianWatermark) R.string.on else R.string.off))
-
+        colsRow.text = getString(R.string.setting_columns, if (prefs.columns == 0) getString(R.string.cols_auto) else prefs.columns.toString())
+        clockRow.text = getString(R.string.setting_clock, getString(if (prefs.use24h) R.string.on_24h else R.string.on_12h))
+        dateRow.text = getString(R.string.setting_date, getString(if (prefs.showDate) R.string.on else R.string.off))
+        
+        val sizeName = when (prefs.iconSize) {
+            0 -> getString(R.string.size_small)
+            1 -> getString(R.string.size_medium)
+            2 -> getString(R.string.size_large)
+            else -> getString(R.string.size_xlarge)
+        }
+        sizeRow.text = getString(R.string.setting_size, sizeName)
+        
+        val themeName = when (prefs.themeIndex) {
+            0 -> getString(R.string.theme_midnight)
+            1 -> getString(R.string.theme_ukraine)
+            2 -> getString(R.string.theme_cyberpunk)
+            else -> getString(R.string.theme_forest)
+        }
+        themeRow.text = getString(R.string.setting_theme, themeName)
+        
+        animRow.text = getString(R.string.setting_anim, getString(if (prefs.animations) R.string.on else R.string.off))
+        
         val remaining = prefs.sleepRemainingMs()
-        val sleepText = if (remaining > 0) {
-            val min = (remaining / 60_000L).toInt().coerceAtLeast(1)
-            getString(R.string.sleep_active, min)
-        } else getString(R.string.sleep_off)
+        val sleepText = if (remaining > 0) getString(R.string.sleep_active, (remaining / 60_000L).toInt().coerceAtLeast(1)) else getString(R.string.sleep_off)
         sleepRow.text = getString(R.string.setting_sleep, sleepText)
-
+        
         screenOffRow.text = getString(R.string.setting_screen_off)
         refreshRow.text = getString(R.string.setting_refresh)
         hiddenRow.text = getString(R.string.setting_hidden, prefs.hiddenApps().size)
@@ -142,68 +126,43 @@ class SettingsActivity : Activity() {
 
     private fun pickSort() {
         val modes = Prefs.SortMode.values()
-        val labels = arrayOf(
-            getString(R.string.sort_alpha),
-            getString(R.string.sort_frequent),
-            getString(R.string.sort_recent)
-        )
-        AlertDialog.Builder(this)
-            .setTitle(R.string.setting_sort_title)
-            .setSingleChoiceItems(labels, modes.indexOf(prefs.sortMode)) { dialog, which ->
-                prefs.sortMode = modes[which]; refresh(); dialog.dismiss()
-            }
-            .show()
+        val labels = arrayOf(getString(R.string.sort_alpha), getString(R.string.sort_frequent), getString(R.string.sort_recent))
+        AlertDialog.Builder(this).setTitle(R.string.setting_sort_title)
+            .setSingleChoiceItems(labels, modes.indexOf(prefs.sortMode)) { dialog, which -> prefs.sortMode = modes[which]; refresh(); dialog.dismiss() }.show()
     }
 
     private fun pickColumns() {
         val labels = arrayOf(getString(R.string.cols_auto), "3", "4", "5", "6")
         val values = intArrayOf(0, 3, 4, 5, 6)
-        AlertDialog.Builder(this)
-            .setTitle(R.string.setting_columns_title)
-            .setSingleChoiceItems(labels, values.indexOf(prefs.columns).coerceAtLeast(0)) { dialog, which ->
-                prefs.columns = values[which]; refresh(); dialog.dismiss()
-            }
-            .show()
+        AlertDialog.Builder(this).setTitle(R.string.setting_columns_title)
+            .setSingleChoiceItems(labels, values.indexOf(prefs.columns).coerceAtLeast(0)) { dialog, which -> prefs.columns = values[which]; refresh(); dialog.dismiss() }.show()
     }
 
-    private fun pickAccent() {
-        val labels = Prefs.ACCENT_NAMES.map { getString(it) }.toTypedArray()
-        AlertDialog.Builder(this)
-            .setTitle(R.string.setting_accent_title)
-            .setSingleChoiceItems(labels, prefs.accentIndex) { dialog, which ->
-                prefs.accentIndex = which; refresh(); dialog.dismiss()
-            }
-            .show()
+    private fun pickSize() {
+        val labels = arrayOf(getString(R.string.size_small), getString(R.string.size_medium), getString(R.string.size_large), getString(R.string.size_xlarge))
+        AlertDialog.Builder(this).setTitle(R.string.setting_size_title)
+            .setSingleChoiceItems(labels, prefs.iconSize) { dialog, which -> prefs.iconSize = which; refresh(); dialog.dismiss() }.show()
+    }
+
+    private fun pickTheme() {
+        val labels = arrayOf(getString(R.string.theme_midnight), getString(R.string.theme_ukraine), getString(R.string.theme_cyberpunk), getString(R.string.theme_forest))
+        AlertDialog.Builder(this).setTitle(R.string.setting_theme_title)
+            .setSingleChoiceItems(labels, prefs.themeIndex) { dialog, which -> prefs.themeIndex = which; refresh(); dialog.dismiss() }.show()
     }
 
     private fun pickSleep() {
-        val labels = arrayOf(
-            getString(R.string.sleep_off),
-            getString(R.string.sleep_30),
-            getString(R.string.sleep_60),
-            getString(R.string.sleep_90)
-        )
+        val labels = arrayOf(getString(R.string.sleep_off), getString(R.string.sleep_30), getString(R.string.sleep_60), getString(R.string.sleep_90))
         val values = intArrayOf(0, 30, 60, 90)
-        val current = if (prefs.sleepRemainingMs() > 0) -1 else 0
-        AlertDialog.Builder(this)
-            .setTitle(R.string.setting_sleep_title)
-            .setSingleChoiceItems(labels, current) { dialog, which ->
-                applySleep(values[which]); refresh(); dialog.dismiss()
-            }
-            .show()
+        AlertDialog.Builder(this).setTitle(R.string.setting_sleep_title)
+            .setSingleChoiceItems(labels, if (prefs.sleepRemainingMs() > 0) -1 else 0) { dialog, which -> applySleep(values[which]); refresh(); dialog.dismiss() }.show()
     }
 
     private fun applySleep(minutes: Int) {
         ensureAdmin {
             val am = getSystemService(Context.ALARM_SERVICE) as AlarmManager
-            val pi = PendingIntent.getBroadcast(
-                this, 1001,
-                Intent(this, SleepReceiver::class.java),
-                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-            )
+            val pi = PendingIntent.getBroadcast(this, 1001, Intent(this, SleepReceiver::class.java), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
             if (minutes <= 0) {
-                am.cancel(pi); prefs.clearSleepTimer()
-                Toast.makeText(this, R.string.sleep_cancelled, Toast.LENGTH_SHORT).show()
+                am.cancel(pi); prefs.clearSleepTimer(); Toast.makeText(this, R.string.sleep_cancelled, Toast.LENGTH_SHORT).show()
             } else {
                 val triggerAt = System.currentTimeMillis() + minutes * 60_000L
                 am.set(AlarmManager.RTC_WAKEUP, triggerAt, pi)
@@ -215,43 +174,29 @@ class SettingsActivity : Activity() {
     }
 
     private fun screenOffNow() {
-        ensureAdmin {
-            val dpm = getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager
-            dpm.lockNow()
-        }
+        ensureAdmin { (getSystemService(Context.DEVICE_POLICY_SERVICE) as DevicePolicyManager).lockNow() }
     }
 
     private fun showHiddenApps() {
         val hidden = prefs.hiddenApps()
         if (hidden.isEmpty()) {
-            AlertDialog.Builder(this)
-                .setMessage(R.string.no_hidden)
-                .setPositiveButton(android.R.string.ok, null)
-                .show()
+            AlertDialog.Builder(this).setMessage(R.string.no_hidden).setPositiveButton(android.R.string.ok, null).show()
             return
         }
         val pm = packageManager
         val list = hidden.map { pkg ->
-            val label = runCatching {
-                pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
-            }.getOrNull() ?: pkg
+            val label = runCatching { pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString() }.getOrNull() ?: pkg
             label to pkg
         }.sortedBy { it.first.lowercase() }
 
-        AlertDialog.Builder(this)
-            .setTitle(R.string.hidden_title)
-            .setItems(list.map { it.first }.toTypedArray()) { _, which ->
-                prefs.unhideApp(list[which].second); refresh(); showHiddenApps()
-            }
-            .setPositiveButton(android.R.string.cancel, null)
-            .show()
+        AlertDialog.Builder(this).setTitle(R.string.hidden_title)
+            .setItems(list.map { it.first }.toTypedArray()) { _, which -> prefs.unhideApp(list[which].second); refresh(); showHiddenApps() }
+            .setPositiveButton(android.R.string.cancel, null).show()
     }
 
     private fun confirmReset() {
-        AlertDialog.Builder(this)
-            .setMessage(R.string.confirm_reset)
+        AlertDialog.Builder(this).setMessage(R.string.confirm_reset)
             .setPositiveButton(android.R.string.ok) { _, _ -> prefs.resetAll(); refresh() }
-            .setNegativeButton(android.R.string.cancel, null)
-            .show()
+            .setNegativeButton(android.R.string.cancel, null).show()
     }
 }
