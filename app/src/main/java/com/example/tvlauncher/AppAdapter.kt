@@ -8,7 +8,7 @@ import android.widget.TextView
 import androidx.recyclerview.widget.RecyclerView
 
 class AppAdapter(
-    private val large: Boolean,
+    private val iconSize: Int, // 0=Small, 1=Medium, 2=Large, 3=XLarge
     private val accent: Int,
     var animations: Boolean,
     private val onClick: (AppInfo) -> Unit,
@@ -31,19 +31,19 @@ class AppAdapter(
     }
 
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): VH {
-        val layout = if (large) R.layout.item_app_large else R.layout.item_app
-        val v = LayoutInflater.from(parent.context).inflate(layout, parent, false)
+        val layoutRes = when (iconSize) {
+            0 -> R.layout.item_app_small
+            1 -> R.layout.item_app_medium
+            2 -> R.layout.item_app_large
+            else -> R.layout.item_app_xlarge
+        }
+        val v = LayoutInflater.from(parent.context).inflate(layoutRes, parent, false)
         v.background = UiHelpers.tile(v.context, accent)
         v.setOnFocusChangeListener { view, hasFocus ->
             if (animations) {
-                view.animate()
-                    .scaleX(if (hasFocus) focusScale else 1f)
-                    .scaleY(if (hasFocus) focusScale else 1f)
-                    .setDuration(focusDuration)
-                    .start()
+                view.animate().scaleX(if (hasFocus) focusScale else 1f).scaleY(if (hasFocus) focusScale else 1f).setDuration(focusDuration).start()
             } else {
-                view.scaleX = 1f
-                view.scaleY = 1f
+                view.scaleX = 1f; view.scaleY = 1f
             }
         }
         return VH(v)
