@@ -1,18 +1,13 @@
 <resources>
-    <string name="app_name">Okrug Launcher</string>
-    <string name="launcher_name">Okrug Launcher</string>
-
+    <string name="app_name">TV Launcher</string>
     <string name="settings">Настройки</string>
+    <string name="global_settings">Система</string>
     <string name="settings_title">Настройки лаунчера</string>
     <string name="search">Поиск</string>
     <string name="search_hint">Введите название приложения</string>
     <string name="search_active">Поиск: «%1$s»</string>
     <string name="wifi">Wi-Fi</string>
-
-    <string name="continue_label">Продолжить просмотр</string>
-    <string name="sleep_indicator">⏾ %1$d мин</string>
-
-    <string name="pinned_title">Закреплённые</string>
+    <string name="play_store">Play Market</string>
 
     <string name="menu_pin">Закрепить</string>
     <string name="menu_unpin">Открепить</string>
@@ -28,12 +23,11 @@
     <string name="setting_columns_title">Количество колонок</string>
     <string name="setting_clock">Часы: %1$s</string>
     <string name="setting_date">Показывать дату: %1$s</string>
-    <string name="setting_size">Размер интерфейса: %1$s</string>
-    <string name="setting_accent">Цвет акцента: %1$s</string>
-    <string name="setting_accent_title">Цвет акцента</string>
+    <string name="setting_size">Размер иконок: %1$s</string>
+    <string name="setting_size_title">Размер иконок</string>
+    <string name="setting_theme">Тема оформления: %1$s</string>
+    <string name="setting_theme_title">Тема оформления</string>
     <string name="setting_anim">Анимации: %1$s</string>
-    <string name="setting_ornament">Український орнамент: %1$s</string>
-    <string name="setting_watermark">Напис «Okrug Launcher»: %1$s</string>
     <string name="setting_sleep">Таймер сна: %1$s</string>
     <string name="setting_sleep_title">Таймер сна</string>
     <string name="setting_screen_off">Выключить экран сейчас</string>
@@ -50,8 +44,16 @@
     <string name="off">выкл</string>
     <string name="on_24h">24-часовой</string>
     <string name="on_12h">12-часовой</string>
-    <string name="size_normal">Обычный</string>
-    <string name="size_large">Крупный</string>
+    
+    <string name="size_small">Маленькие</string>
+    <string name="size_medium">Средние</string>
+    <string name="size_large">Крупные</string>
+    <string name="size_xlarge">Очень крупные</string>
+
+    <string name="theme_midnight">Полночь (Серая)</string>
+    <string name="theme_ukraine">Украина (Сине-желтая)</string>
+    <string name="theme_cyberpunk">Киберпанк (Неон)</string>
+    <string name="theme_forest">Лес (Зеленая)</string>
 
     <string name="sleep_off">выкл</string>
     <string name="sleep_30">30 минут</string>
@@ -60,14 +62,7 @@
     <string name="sleep_active">осталось ~%1$d мин</string>
     <string name="sleep_set">Экран погаснет через %1$d мин</string>
     <string name="sleep_cancelled">Таймер сна отменён</string>
-
-    <string name="accent_ua_gold">Золотий (Україна)</string>
-    <string name="accent_ua_blue">Синій (Україна)</string>
-    <string name="accent_cyan">Голубой</string>
-    <string name="accent_amber">Янтарный</string>
-    <string name="accent_mint">Мятный</string>
-    <string name="accent_pink">Розовый</string>
-    <string name="accent_purple">Фиолетовый</string>
+    <string name="sleep_indicator">⏾ %1$d мин</string>
 
     <string name="no_hidden">Скрытых приложений нет</string>
     <string name="hidden_title">Скрытые приложения — выберите, чтобы вернуть</string>
