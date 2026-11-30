@@ -14,12 +14,9 @@ import android.text.TextWatcher
 import android.view.View
 import android.widget.Button
 import android.widget.EditText
-import android.widget.ImageView
-import android.widget.LinearLayout
 import android.widget.TextClock
 import android.widget.TextView
 import androidx.recyclerview.widget.GridLayoutManager
-import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -29,23 +26,21 @@ class MainActivity : Activity() {
 
     private lateinit var prefs: Prefs
     private lateinit var appGrid: RecyclerView
-    private lateinit var pinnedRow: RecyclerView
-    private lateinit var pinnedContainer: View
-    private lateinit var continueCard: LinearLayout
-    private lateinit var continueIcon: ImageView
-    private lateinit var continueApp: TextView
     private lateinit var sleepIndicator: TextView
     private lateinit var clock: TextClock
     private lateinit var dateView: TextView
     private lateinit var searchBtn: Button
     private lateinit var wifiBtn: Button
+    private lateinit var playBtn: Button
     private lateinit var settingsBtn: Button
+    private lateinit var globalSettingsBtn: Button
+    private lateinit var rootLayout: View
 
     private val handler = Handler(Looper.getMainLooper())
     private var allApps: List<AppInfo> = emptyList()
     private var query: String = ""
-    private var adapterLarge: Boolean? = null
-    private var adapterAccent: Int? = null
+    private var currentIconSize: Int? = null
+    private var currentTheme: Int? = null
 
     private val dateTick = object : Runnable {
         override fun run() {
@@ -62,43 +57,45 @@ class MainActivity : Activity() {
         prefs = Prefs(this)
 
         window.decorView.systemUiVisibility = (
-            View.SYSTEM_UI_FLAG_LAYOUT_STABLE
-                or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
-                or View.SYSTEM_UI_FLAG_FULLSCREEN
-                or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
-            )
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN or View.SYSTEM_UI_FLAG_HIDE_NAVIGATION or
+            View.SYSTEM_UI_FLAG_FULLSCREEN or View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY
+        )
 
+        rootLayout = findViewById(R.id.rootLayout)
         appGrid = findViewById(R.id.appGrid)
-        pinnedRow = findViewById(R.id.pinnedRow)
-        pinnedContainer = findViewById(R.id.pinnedContainer)
-        continueCard = findViewById(R.id.continueCard)
-        continueIcon = findViewById(R.id.continueIcon)
-        continueApp = findViewById(R.id.continueApp)
         sleepIndicator = findViewById(R.id.sleepIndicator)
         clock = findViewById(R.id.clock)
         dateView = findViewById(R.id.date)
         searchBtn = findViewById(R.id.searchBtn)
         wifiBtn = findViewById(R.id.wifiBtn)
+        playBtn = findViewById(R.id.playBtn)
         settingsBtn = findViewById(R.id.settingsBtn)
+        globalSettingsBtn = findViewById(R.id.globalSettingsBtn)
 
-        pinnedRow.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false)
-        pinnedRow.setHasFixedSize(true)
         appGrid.setHasFixedSize(true)
         if (appGrid.layoutManager == null) appGrid.layoutManager = GridLayoutManager(this, 4)
 
         settingsBtn.setOnClickListener { startActivity(Intent(this, SettingsActivity::class.java)) }
         wifiBtn.setOnClickListener { openWifi() }
         searchBtn.setOnClickListener { showSearchDialog() }
+        
+        // Кнопка Google Play
+        playBtn.setOnClickListener {
+            val intent = Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_APP_MARKET)
+            runCatching { startActivity(intent) }
+        }
 
-        setupUkrainianTheme()
+        // Кнопка Глобальных настроек
+        globalSettingsBtn.setOnClickListener {
+            runCatching { startActivity(Intent(Settings.ACTION_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
+        }
+
         loadAppsAsync()
     }
 
     override fun onResume() {
         super.onResume()
-        setupUkrainianTheme()
         applyLayoutSettings()
         ensureAdapters()
         if (prefs.needRefresh) {
@@ -107,7 +104,6 @@ class MainActivity : Activity() {
         } else if (allApps.isNotEmpty()) {
             rebuildLists(requestFocus = false)
         }
-        updateContinueCard()
         updateSleepIndicator()
         handler.post(dateTick)
     }
@@ -119,24 +115,6 @@ class MainActivity : Activity() {
 
     @Deprecated("Deprecated in Java")
     override fun onBackPressed() { /* лаунчер — домашний экран */ }
-
-    private fun setupUkrainianTheme() {
-        val ornamentView = findViewById<View>(R.id.bgOrnament)
-        if (prefs.ukrainianOrnament) {
-            val tilePx = (64 * resources.displayMetrics.density).toInt()
-            val tile = UiHelpers.TiledDrawable(
-                resources.getDrawable(R.drawable.ornament_tile, theme),
-                tilePx
-            )
-            tile.alpha = 18
-            ornamentView.background = tile
-        } else {
-            ornamentView.background = null
-        }
-
-        findViewById<View>(R.id.watermark).visibility =
-            if (prefs.ukrainianWatermark) View.VISIBLE else View.GONE
-    }
 
     private fun applyLayoutSettings() {
         val dm = resources.displayMetrics
@@ -150,26 +128,29 @@ class MainActivity : Activity() {
         clock.format24Hour = if (prefs.use24h) "HH:mm" else "h:mm a"
         dateView.visibility = if (prefs.showDate) View.VISIBLE else View.GONE
 
-        val accent = prefs.accentColor()
+        val themeIdx = prefs.themeIndex
+        val accent = UiHelpers.ACCENT_COLORS[themeIdx]
+        
+        rootLayout.background = UiHelpers.getThemeBackground(this, themeIdx)
+        
         wifiBtn.background = UiHelpers.ghostButton(this, accent)
         searchBtn.background = UiHelpers.ghostButton(this, accent)
+        playBtn.background = UiHelpers.ghostButton(this, accent)
         settingsBtn.background = UiHelpers.ghostButton(this, accent)
-        continueCard.background = UiHelpers.tile(this, accent)
+        globalSettingsBtn.background = UiHelpers.ghostButton(this, accent)
     }
 
     private fun ensureAdapters() {
-        val large = prefs.largeUi
-        val accent = prefs.accentColor()
+        val size = prefs.iconSize
+        val accent = UiHelpers.ACCENT_COLORS[prefs.themeIndex]
         val animations = prefs.animations
-        if (adapterLarge == large && adapterAccent == accent) {
+        if (currentIconSize == size && currentTheme == prefs.themeIndex) {
             (appGrid.adapter as? AppAdapter)?.animations = animations
-            (pinnedRow.adapter as? AppAdapter)?.animations = animations
             return
         }
-        adapterLarge = large
-        adapterAccent = accent
-        pinnedRow.adapter = AppAdapter(large, accent, animations, { launchApp(it) }, { showAppMenu(it) })
-        appGrid.adapter = AppAdapter(large, accent, animations, { launchApp(it) }, { showAppMenu(it) })
+        currentIconSize = size
+        currentTheme = prefs.themeIndex
+        appGrid.adapter = AppAdapter(size, accent, animations, { launchApp(it) }, { showAppMenu(it) })
     }
 
     private fun loadAppsAsync() {
@@ -190,34 +171,26 @@ class MainActivity : Activity() {
             .filter { query.isEmpty() || it.label.contains(query, ignoreCase = true) }
             .toList()
 
+        // Объединяем избранные и остальные в один список
         val pinned = sort(filtered.filter { it.packageName in pinnedSet })
         val rest = sort(filtered.filter { it.packageName !in pinnedSet })
+        val combined = pinned + rest
 
-        (pinnedRow.adapter as? AppAdapter)?.submit(pinned)
-        (appGrid.adapter as? AppAdapter)?.submit(rest)
-        pinnedContainer.visibility = if (pinned.isEmpty()) View.GONE else View.VISIBLE
+        (appGrid.adapter as? AppAdapter)?.submit(combined)
 
         if (requestFocus) {
-            appGrid.post {
-                val target = if (pinned.isNotEmpty()) pinnedRow.getChildAt(0) else appGrid.getChildAt(0)
-                target?.requestFocus()
-            }
+            appGrid.post { appGrid.getChildAt(0)?.requestFocus() }
         }
     }
 
     private fun sort(list: List<AppInfo>): List<AppInfo> {
         val orderMap = prefs.order().withIndex().associate { it.value to it.index }
-        val ordered = list.filter { it.packageName in orderMap }
-            .sortedBy { orderMap[it.packageName] }
+        val ordered = list.filter { it.packageName in orderMap }.sortedBy { orderMap[it.packageName] }
         val rest = list.filter { it.packageName !in orderMap }
         val sortedRest = when (prefs.sortMode) {
             Prefs.SortMode.ALPHA -> rest.sortedBy { it.label.lowercase(Locale.getDefault()) }
-            Prefs.SortMode.FREQUENT -> rest.sortedWith(
-                compareByDescending<AppInfo> { it.usage }.thenBy { it.label.lowercase(Locale.getDefault()) }
-            )
-            Prefs.SortMode.RECENT -> rest.sortedWith(
-                compareByDescending<AppInfo> { it.lastUsed }.thenBy { it.label.lowercase(Locale.getDefault()) }
-            )
+            Prefs.SortMode.FREQUENT -> rest.sortedWith(compareByDescending<AppInfo> { it.usage }.thenBy { it.label.lowercase(Locale.getDefault()) })
+            Prefs.SortMode.RECENT -> rest.sortedWith(compareByDescending<AppInfo> { it.lastUsed }.thenBy { it.label.lowercase(Locale.getDefault()) })
         }
         return ordered + sortedRest
     }
@@ -254,7 +227,7 @@ class MainActivity : Activity() {
     }
 
     private fun launchApp(app: AppInfo) {
-        prefs.recordLaunch(app.packageName, app.activityName)
+        prefs.recordLaunch(app.packageName)
         val intent = Intent(Intent.ACTION_MAIN).apply {
             addCategory(Intent.CATEGORY_LAUNCHER)
             setClassName(app.packageName, app.activityName)
@@ -263,28 +236,6 @@ class MainActivity : Activity() {
         runCatching { startActivity(intent) }
         query = ""
         searchBtn.text = getString(R.string.search)
-    }
-
-    private fun updateContinueCard() {
-        val pkg = prefs.lastAppPkg
-        val act = prefs.lastAppActivity
-        if (pkg == null || act == null) { continueCard.visibility = View.GONE; return }
-        val appInfo = runCatching { packageManager.getApplicationInfo(pkg, 0) }.getOrNull()
-        if (appInfo == null) { continueCard.visibility = View.GONE; return }
-        continueCard.visibility = View.VISIBLE
-        continueIcon.setImageDrawable(runCatching { packageManager.getApplicationIcon(appInfo) }.getOrNull())
-        continueApp.text = runCatching {
-            packageManager.getApplicationLabel(appInfo).toString()
-        }.getOrNull() ?: pkg
-        continueCard.setOnClickListener {
-            prefs.recordLaunch(pkg, act)
-            val intent = Intent(Intent.ACTION_MAIN).apply {
-                addCategory(Intent.CATEGORY_LAUNCHER)
-                setClassName(pkg, act)
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED)
-            }
-            runCatching { startActivity(intent) }
-        }
     }
 
     private fun updateSleepIndicator() {
@@ -312,17 +263,10 @@ class MainActivity : Activity() {
             .setTitle(app.label)
             .setItems(labels) { _, which ->
                 when (which) {
-                    0 -> {
-                        if (pinned) prefs.unpinApp(app.packageName) else prefs.pinApp(app.packageName)
-                        rebuildLists(requestFocus = true)
-                    }
-                    1 -> {
-                        prefs.hideApp(app.packageName)
-                        allApps = allApps.filterNot { it.packageName == app.packageName }
-                        rebuildLists(requestFocus = true)
-                    }
-                    2 -> { moveInOrder(app, up = true); rebuildLists(requestFocus = true) }
-                    3 -> { moveInOrder(app, up = false); rebuildLists(requestFocus = true) }
+                    0 -> { if (pinned) prefs.unpinApp(app.packageName) else prefs.pinApp(app.packageName); rebuildLists(true) }
+                    1 -> { prefs.hideApp(app.packageName); allApps = allApps.filterNot { it.packageName == app.packageName }; rebuildLists(true) }
+                    2 -> { moveInOrder(app, up = true); rebuildLists(true) }
+                    3 -> { moveInOrder(app, up = false); rebuildLists(true) }
                     4 -> openAppInfo(app.packageName)
                     5 -> uninstallApp(app.packageName)
                 }
@@ -346,63 +290,38 @@ class MainActivity : Activity() {
     }
 
     private fun openWifi() {
-        val actions = listOf(
-            Settings.ACTION_WIFI_SETTINGS,
-            Settings.ACTION_WIRELESS_SETTINGS,
-            Settings.ACTION_SETTINGS
-        )
+        val actions = listOf(Settings.ACTION_WIFI_SETTINGS, Settings.ACTION_WIRELESS_SETTINGS, Settings.ACTION_SETTINGS)
         for (action in actions) {
-            try {
-                startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                return
-            } catch (_: Exception) {}
+            try { startActivity(Intent(action).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)); return } catch (_: Exception) {}
         }
     }
 
     private fun showSearchDialog() {
-        val input = EditText(this).apply {
-            hint = getString(R.string.search_hint)
-            setText(query)
-            setSelection(text.length)
-        }
+        val input = EditText(this).apply { hint = getString(R.string.search_hint); setText(query); setSelection(text.length) }
         val dialog = AlertDialog.Builder(this)
-            .setTitle(R.string.search)
-            .setView(input)
-            .setNegativeButton(android.R.string.cancel) { _, _ ->
-                query = ""
-                searchBtn.text = getString(R.string.search)
-                rebuildLists(requestFocus = true)
-            }
-            .setPositiveButton(android.R.string.ok, null)
-            .create()
+            .setTitle(R.string.search).setView(input)
+            .setNegativeButton(android.R.string.cancel) { _, _ -> query = ""; searchBtn.text = getString(R.string.search); rebuildLists(true) }
+            .setPositiveButton(android.R.string.ok, null).create()
 
         input.addTextChangedListener(object : TextWatcher {
             override fun afterTextChanged(s: Editable?) {
                 query = s?.toString().orEmpty()
-                searchBtn.text = if (query.isEmpty()) getString(R.string.search)
-                    else getString(R.string.search_active, query)
-                rebuildLists(requestFocus = false)
+                searchBtn.text = if (query.isEmpty()) getString(R.string.search) else getString(R.string.search_active, query)
+                rebuildLists(false)
             }
             override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
             override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {}
         })
-
         dialog.setOnDismissListener { input.requestFocus() }
         dialog.show()
         input.requestFocus()
     }
 
     private fun openAppInfo(pkg: String) {
-        val intent = Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
-            .setData(Uri.parse("package:$pkg"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { startActivity(intent) }
+        runCatching { startActivity(Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS).setData(Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 
     private fun uninstallApp(pkg: String) {
-        val intent = Intent(Intent.ACTION_DELETE)
-            .setData(Uri.parse("package:$pkg"))
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        runCatching { startActivity(intent) }
+        runCatching { startActivity(Intent(Intent.ACTION_DELETE).setData(Uri.parse("package:$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
 }
